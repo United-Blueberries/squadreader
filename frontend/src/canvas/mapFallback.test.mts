@@ -28,6 +28,7 @@ function ok(cond: any, msg: string) {
     ["RS Al Basrah RAAS v1", "AlBasrah"],
     ["RS Narva RAAS v1", "Narva"],
     ["Al Basrah RAAS v3", "AlBasrah"],
+    ["RS Oskil River RAAS v1", "OskilRiver"],
   ];
   for (const [name, want] of cases) {
     const got = fallbackMap(name);
