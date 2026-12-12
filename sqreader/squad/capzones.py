@@ -222,6 +222,11 @@ def _clean_match(px: float, py: float, static_pts: list[dict],
     best_i, best_d2, second_d2 = _two_nearest(px, py, static_pts, consumed)
     if best_i is None or best_d2 > threshold_cm ** 2:
         return None
+    # Within 1 m is the same flag (the dedupe epsilon), not a guess, even with
+    # a neighbour close by: Oskil River RAAS v2 has per-lane copies of a shared
+    # flag 15-30 m apart, and the live zone sits exactly on its own copy.
+    if best_d2 <= 100.0 ** 2:
+        return best_i
     if second_d2 < math.inf:
         if (math.sqrt(second_d2) - math.sqrt(best_d2)) < ambiguity_margin_cm:
             return None   # ambiguous — two candidates too close to separate

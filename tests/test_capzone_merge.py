@@ -111,6 +111,17 @@ def test_genuinely_close_distinct_objectives_still_ambiguous():
     assert attach_static_capzones(live, static) == 0
 
 
+def test_exact_hit_wins_over_close_lane_copy():
+    # Oskil River RAAS v2 puts a copy of a shared flag per lane, 15-30 m apart
+    # ("Baktyn Road" A3/E3/D4). The live zone sits exactly on its own copy; a
+    # neighbour inside the ambiguity margin must not make that a refusal.
+    live = [_live(0.0, 0.0, name="D4-WestStepne")]
+    static = [_static("Baktyn Road", 0.0, 0.0, cluster="D4"),
+              _static("Baktyn Road", 1490.0, 0.0, cluster="E3")]
+    assert attach_static_capzones(live, static) == 1
+    assert live[0]["staticClusters"] == ["D4"]
+
+
 def test_static_point_consumed_only_once():
     # Two live zones, one static point near the first: the first claims it,
     # the second finds nothing left → not double-attached.
