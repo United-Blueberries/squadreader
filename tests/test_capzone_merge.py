@@ -135,6 +135,19 @@ def test_colocated_live_zones_share_the_match():
     assert all(z.get("geometry") for z in live)
 
 
+def test_static_clusters_list_every_lane_of_the_flag():
+    # Oskil River names its zones after another map ("A4-MayorsCompound_4" is
+    # in lane node C5), so the viewer can't snap the lane by name prefix. It
+    # needs every SquadCalc cluster at the flag's spot, dedupe notwithstanding.
+    live = [_live(1000.0, 2000.0, name="A4-MayorsCompound_4"),
+            _live(1000.0, 2000.0, name="A4-MayorsCompound_6")]
+    static = [_static("Eastern Balka", 1000.0, 2000.0, cluster="C5"),
+              _static("Eastern Balka", 1000.0, 2000.0, cluster="A5"),
+              _static("Farmstead", 30000.0, 2000.0, cluster="C5")]
+    assert attach_static_capzones(live, static) == 2
+    assert all(z["staticClusters"] == ["A5", "C5"] for z in live)
+
+
 def test_zone_without_position_skipped():
     live = [{"name": "NoPos"}]
     static = [_static("X", 0.0, 0.0)]

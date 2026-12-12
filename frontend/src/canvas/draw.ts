@@ -131,12 +131,18 @@ function drawLane(ctx: CanvasRenderingContext2D, snap: Snapshot,
   const capsByPrefix = new Map<string, { x: number; y: number }[]>();
   for (const cz of snap.captureZones ?? []) {
     if (cz.name && cz.position) {
-      const k = prefixOf(cz.name);
-      let arr = capsByPrefix.get(k);
-      if (!arr) { arr = []; capsByPrefix.set(k, arr); }
-      // Same SquadCalc anchor the badge uses (falls back to RAM position) so
-      // the lane threads through the flags exactly where they're drawn.
-      arr.push(cz.staticPosition ?? cz.position);
+      // SquadCalc's cluster keys name the lane nodes exactly; the zone's own
+      // prefix only usually does (Oskil River's "A4-MayorsCompound_4" is in
+      // node C5). Prefer them, fall back to the prefix for older recordings.
+      const keys = cz.staticClusters?.length
+        ? cz.staticClusters.map((c) => c.toUpperCase()) : [prefixOf(cz.name)];
+      for (const k of keys) {
+        let arr = capsByPrefix.get(k);
+        if (!arr) { arr = []; capsByPrefix.set(k, arr); }
+        // Same SquadCalc anchor the badge uses (falls back to RAM position) so
+        // the lane threads through the flags exactly where they're drawn.
+        arr.push(cz.staticPosition ?? cz.position);
+      }
     }
   }
   const dist2 = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -189,8 +195,10 @@ function drawLane(ctx: CanvasRenderingContext2D, snap: Snapshot,
   }
   // Thread the line through EVERY flag of a multi-cap node: link its caps in a
   // nearest-neighbour chain so both flags sit on the lane, not just one.
-  for (const caps of capsByPrefix.values()) {
-    if (caps.length < 2) continue;
+  // Only this lane's nodes: a flag is keyed under every lane it belongs to.
+  const laneNodes = new Set(lane.edges.flatMap((e) => [prefixOf(e.from), prefixOf(e.to)]));
+  for (const [k, caps] of capsByPrefix) {
+    if (caps.length < 2 || !laneNodes.has(k)) continue;
     const remaining = caps.slice();
     let cur = remaining.shift()!;
     while (remaining.length) {

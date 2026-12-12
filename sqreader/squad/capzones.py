@@ -240,6 +240,7 @@ def attach_static_capzones(
     """
     if not capture_zones or not static_pts:
         return 0
+    all_pts = static_pts
     static_pts = _dedupe_by_position(static_pts)
     consumed: set[int] = set()
     matched = 0
@@ -281,6 +282,20 @@ def attach_static_capzones(
                 cz["staticPosition"] = mz.get("staticPosition")
                 matched += 1
                 break
+
+    # Every lane node this flag belongs to: the clusters of ALL static points at
+    # its spot (dedupe kept only the first). A SquadCalc cluster key IS the lane
+    # node's prefix ("C5-BP_CaptureZoneCluster" -> "C5"), so the viewer snaps
+    # the lane with it. The zone's own name prefix is no substitute: Oskil
+    # River's "A4-MayorsCompound_4" sits in node C5.
+    for cz in capture_zones:
+        sxy = _xy({"position": cz.get("staticPosition")})
+        if sxy is None:
+            continue
+        cz["staticClusters"] = sorted({
+            sp["cluster"] for sp in all_pts
+            if sp.get("cluster") and (pxy := _xy(sp))
+            and (pxy[0] - sxy[0]) ** 2 + (pxy[1] - sxy[1]) ** 2 <= eps2})
     return matched
 
 

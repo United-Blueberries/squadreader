@@ -170,6 +170,8 @@ export interface CaptureZone {
   geometry?: CapGeometry[];
   staticName?: string | null;
   staticCluster?: string | null;
+  // Every lane node ("C5") this flag belongs to, per SquadCalc.
+  staticClusters?: string[];
   staticPosition?: Vec3 | { x: number; y: number } | null;
 }
 
