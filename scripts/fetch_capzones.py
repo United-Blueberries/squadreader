@@ -102,7 +102,11 @@ def main() -> int:
     if args.limit is not None:
         layers = layers[:args.limit]
 
-    out: dict[str, list[dict]] = {}
+    # A partial run (--only/--limit) adds to the existing file instead of
+    # replacing it, so fetching one new map doesn't wipe every other map.
+    partial = args.only is not None or args.limit is not None
+    out: dict[str, list[dict]] = (
+        _load_json(data_dir / "capzones.json") or {}) if partial else {}
     n_fetched = n_cached = n_empty = n_404 = n_err = 0
     total_zones = total_shapes = 0
 
@@ -159,7 +163,8 @@ def main() -> int:
     out_path = data_dir / "capzones.json"
     out_path.write_text(
         json.dumps({k: out[k] for k in sorted(out)}, ensure_ascii=False,
-                   indent=1, sort_keys=False) + "\n", encoding="utf-8")
+                   indent=1, sort_keys=False) + "\n", encoding="utf-8",
+        newline="\n")  # LF on Windows too, or every line shows as changed
 
     print("\n" + "=" * 60)
     print(f"layers processed : {len(layers)}")

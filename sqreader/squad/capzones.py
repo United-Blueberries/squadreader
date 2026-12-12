@@ -222,6 +222,11 @@ def _clean_match(px: float, py: float, static_pts: list[dict],
     best_i, best_d2, second_d2 = _two_nearest(px, py, static_pts, consumed)
     if best_i is None or best_d2 > threshold_cm ** 2:
         return None
+    # Within 1 m is the same flag (the dedupe epsilon), not a guess, even with
+    # a neighbour close by: Oskil River RAAS v2 has per-lane copies of a shared
+    # flag 15-30 m apart, and the live zone sits exactly on its own copy.
+    if best_d2 <= 100.0 ** 2:
+        return best_i
     if second_d2 < math.inf:
         if (math.sqrt(second_d2) - math.sqrt(best_d2)) < ambiguity_margin_cm:
             return None   # ambiguous — two candidates too close to separate
@@ -240,6 +245,7 @@ def attach_static_capzones(
     """
     if not capture_zones or not static_pts:
         return 0
+    all_pts = static_pts
     static_pts = _dedupe_by_position(static_pts)
     consumed: set[int] = set()
     matched = 0
@@ -281,6 +287,20 @@ def attach_static_capzones(
                 cz["staticPosition"] = mz.get("staticPosition")
                 matched += 1
                 break
+
+    # Every lane node this flag belongs to: the clusters of ALL static points at
+    # its spot (dedupe kept only the first). A SquadCalc cluster key IS the lane
+    # node's prefix ("C5-BP_CaptureZoneCluster" -> "C5"), so the viewer snaps
+    # the lane with it. The zone's own name prefix is no substitute: Oskil
+    # River's "A4-MayorsCompound_4" sits in node C5.
+    for cz in capture_zones:
+        sxy = _xy({"position": cz.get("staticPosition")})
+        if sxy is None:
+            continue
+        cz["staticClusters"] = sorted({
+            sp["cluster"] for sp in all_pts
+            if sp.get("cluster") and (pxy := _xy(sp))
+            and (pxy[0] - sxy[0]) ** 2 + (pxy[1] - sxy[1]) ** 2 <= eps2})
     return matched
 
 

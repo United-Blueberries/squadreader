@@ -111,6 +111,17 @@ def test_genuinely_close_distinct_objectives_still_ambiguous():
     assert attach_static_capzones(live, static) == 0
 
 
+def test_exact_hit_wins_over_close_lane_copy():
+    # Oskil River RAAS v2 puts a copy of a shared flag per lane, 15-30 m apart
+    # ("Baktyn Road" A3/E3/D4). The live zone sits exactly on its own copy; a
+    # neighbour inside the ambiguity margin must not make that a refusal.
+    live = [_live(0.0, 0.0, name="D4-WestStepne")]
+    static = [_static("Baktyn Road", 0.0, 0.0, cluster="D4"),
+              _static("Baktyn Road", 1490.0, 0.0, cluster="E3")]
+    assert attach_static_capzones(live, static) == 1
+    assert live[0]["staticClusters"] == ["D4"]
+
+
 def test_static_point_consumed_only_once():
     # Two live zones, one static point near the first: the first claims it,
     # the second finds nothing left → not double-attached.
@@ -133,6 +144,19 @@ def test_colocated_live_zones_share_the_match():
     assert n == 3
     assert all(z.get("staticName") == "Al-Khadra" for z in live)
     assert all(z.get("geometry") for z in live)
+
+
+def test_static_clusters_list_every_lane_of_the_flag():
+    # Oskil River names its zones after another map ("A4-MayorsCompound_4" is
+    # in lane node C5), so the viewer can't snap the lane by name prefix. It
+    # needs every SquadCalc cluster at the flag's spot, dedupe notwithstanding.
+    live = [_live(1000.0, 2000.0, name="A4-MayorsCompound_4"),
+            _live(1000.0, 2000.0, name="A4-MayorsCompound_6")]
+    static = [_static("Eastern Balka", 1000.0, 2000.0, cluster="C5"),
+              _static("Eastern Balka", 1000.0, 2000.0, cluster="A5"),
+              _static("Farmstead", 30000.0, 2000.0, cluster="C5")]
+    assert attach_static_capzones(live, static) == 2
+    assert all(z["staticClusters"] == ["A5", "C5"] for z in live)
 
 
 def test_zone_without_position_skipped():

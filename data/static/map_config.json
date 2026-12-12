@@ -239,6 +239,18 @@
     },
     "source": "squadcalc"
   },
+  "OskilRiver": {
+    "file": "/maps/OskilRiver.webp",
+    "topLeft": {
+      "x": -190000,
+      "y": -190000
+    },
+    "bottomRight": {
+      "x": 190000,
+      "y": 190000
+    },
+    "source": "squadcalc"
+  },
   "Pacific": {
     "file": "/maps/Pacific.webp",
     "topLeft": {
